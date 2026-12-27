@@ -33,7 +33,7 @@ export default defineConfig({
       STATIC_DIR: "../frontend/dist",
       DATABASE_URL:
         process.env.E2E_DATABASE_URL ??
-        "postgresql+psycopg://postgres@localhost:5433/invoice_desk_e2e",
+        "postgresql+psycopg://localhost/invoice_desk_e2e",
     },
   },
 });

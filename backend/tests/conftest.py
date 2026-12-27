@@ -19,9 +19,7 @@ API_KEY = "test-key-test-key"
 @pytest.fixture(scope="session")
 def database_url() -> str:
     """An empty PostgreSQL database, created by the real migrations."""
-    url = os.environ.get(
-        "TEST_DATABASE_URL", "postgresql+psycopg://postgres@localhost:5433/invoice_desk_test"
-    )
+    url = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://localhost/invoice_desk_test")
     config = Config(BACKEND / "alembic.ini")
     config.attributes["database_url"] = url
     command.downgrade(config, "base")
