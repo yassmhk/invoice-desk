@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  POSTGRES: postgresql+psycopg://postgres:postgres@localhost:5432
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services: &services
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-spa
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest
+        env:
+          TEST_DATABASE_URL: ${{ env.POSTGRES }}/postgres
+      - name: The migrations match the models
+        run: uv run alembic upgrade head && uv run alembic check
+        env:
+          DATABASE_URL: ${{ env.POSTGRES }}/postgres
+          API_KEY: not-used-by-migrations
+
+  web:
+    runs-on: ubuntu-latest
+    services: *services
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-spa
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          E2E_DATABASE_URL: ${{ env.POSTGRES }}/postgres
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start everything as the README explains
+        run: |
+          printf 'POSTGRES_PASSWORD=ci\nAPI_KEY=%s\n' "$(openssl rand -hex 24)" > .env
+          docker compose up --build --detach
+          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/health
