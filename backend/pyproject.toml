@@ -4,13 +4,18 @@ version = "0.1.0"
 description = "Turn PDF invoices into checked, exportable data"
 requires-python = ">=3.12"
 dependencies = [
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
     "pydantic>=2.12",
+    "pypdfium2>=5.16.1",
+    "pytesseract>=0.3.13",
 ]
 
 [dependency-groups]
 dev = [
     "mypy>=2.5",
     "pytest>=9.2",
+    "reportlab>=5.2.0",
     "ruff>=0.17",
 ]
 
@@ -37,3 +42,7 @@ files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["pdfplumber.*", "pypdfium2.*", "pytesseract.*"]
+ignore_missing_imports = true
