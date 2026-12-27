@@ -3,10 +3,20 @@
 import secrets
 import uuid
 from collections.abc import Iterator
-from datetime import datetime
-from typing import Annotated
+from datetime import date, datetime
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
@@ -14,7 +24,7 @@ from pydantic import BaseModel
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from invoice_desk import service
+from invoice_desk import export, service, webhook
 from invoice_desk.config import Settings, get_settings
 from invoice_desk.extraction import Extractor, RulesExtractor, UnreadablePdfError
 from invoice_desk.models import Invoice, Status
@@ -34,6 +44,8 @@ class InvoiceOut(BaseModel):
     issues: list[Issue]
     corrected_fields: list[str]
     """Fields whose value is no longer what the extractor read."""
+    webhook_delivered_at: datetime | None
+    webhook_error: str | None
 
 
 class InvoicePage(BaseModel):
@@ -102,6 +114,23 @@ def list_invoices(
     return InvoicePage(items=items, total=total)
 
 
+@router.get("/invoices/export", response_class=Response)
+def export_approved(
+    session: SessionDep,
+    file_format: Annotated[Literal["xlsx", "csv"], Query(alias="format")] = "xlsx",
+    start: date | None = None,
+    end: date | None = None,
+) -> Response:
+    invoices = service.approved_between(session, start, end)
+    if file_format == "csv":
+        content, media_type = export.to_csv(invoices), "text/csv; charset=utf-8"
+    else:
+        content = export.to_xlsx(invoices)
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    disposition = f'attachment; filename="invoices.{file_format}"'
+    return Response(content, media_type=media_type, headers={"Content-Disposition": disposition})
+
+
 @router.get("/invoices/{invoice_id}")
 def read(invoice_id: uuid.UUID, session: SessionDep) -> InvoiceOut:
     return _out(session, service.get_invoice(session, invoice_id))
@@ -118,8 +147,26 @@ def update(invoice_id: uuid.UUID, data: InvoiceData, session: SessionDep) -> Inv
 
 
 @router.post("/invoices/{invoice_id}/approve")
-def approve(invoice_id: uuid.UUID, session: SessionDep) -> InvoiceOut:
-    return _out(session, service.approve_invoice(session, invoice_id))
+def approve(
+    invoice_id: uuid.UUID, request: Request, session: SessionDep, tasks: BackgroundTasks
+) -> InvoiceOut:
+    invoice = service.approve_invoice(session, invoice_id)
+    # After the response: a slow receiver must not keep the reviewer waiting.
+    state = request.app.state
+    tasks.add_task(webhook.deliver, state.settings, state.sessions, invoice_id)
+    return _out(session, invoice)
+
+
+@router.post("/invoices/{invoice_id}/webhook")
+def resend_webhook(invoice_id: uuid.UUID, request: Request, session: SessionDep) -> InvoiceOut:
+    state = request.app.state
+    if state.settings.webhook_url is None:
+        raise HTTPException(409, "No webhook is configured.")
+    if service.get_invoice(session, invoice_id).status != Status.APPROVED:
+        raise HTTPException(409, "Only approved invoices are sent.")
+    webhook.deliver(state.settings, state.sessions, invoice_id)
+    session.expire_all()
+    return _out(session, service.get_invoice(session, invoice_id))
 
 
 @router.post("/invoices/{invoice_id}/reject")
@@ -153,6 +200,8 @@ def _to_out(invoice: Invoice, issues: list[Issue]) -> InvoiceOut:
             for field in InvoiceData.model_fields
             if getattr(data, field) != getattr(extracted, field)
         ],
+        webhook_delivered_at=invoice.webhook_delivered_at,
+        webhook_error=invoice.webhook_error,
     )
 
 
