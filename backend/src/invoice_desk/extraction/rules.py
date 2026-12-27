@@ -29,10 +29,12 @@ _INVOICE_NUMBER_HEADER = _regex(
 _MONEY = _regex(r"[-−(]?\s?[€$£]?\s?\d[\d.,]*[.,]\d{2}(?![\d.,]*\d|\s?%)\)?")
 _RATE = _regex(r"(\d{1,2}(?:[.,]\d{1,2})?)\s?%")
 
-_CUSTOMER = _regex(r"^(?:cliente|destinatario|facturar a|facturado a|bill(?:ed)? to|customer)\b")
+_CUSTOMER = _regex(
+    r"^(?:cliente|destinatario|titular|facturar a|facturado a|bill(?:ed)? to|customer)\b"
+)
 _NOT_A_NAME = _regex(
-    r"^(?:factura|invoice|emisor|proveedor|supplier|from|fecha|date|due|vencimiento|vto|nif|cif"
-    r"|vat|n\.?[ºo°]|n[úu]m|p[áa]gina|page|tel)\b"
+    r"^(?:factura|(?:tax )?invoice|emisor|proveedor|supplier|from|fecha|date|due|vencimiento|vto"
+    r"|nif|cif|vat|n\.?[ºo°]|n[úu]m|p[áa]gina|page|tel)\b"
 )
 _SUPPLIER_LABEL = _regex(r"^(?:emisor|proveedor|supplier|from)\s*:\s*")
 
@@ -46,6 +48,7 @@ _ISSUED = _regex(r"\b(?:fecha|date|issued)\b")
 
 _VAT = _regex(r"\b(?:iva|i\.v\.a\.?|vat)\b")
 _BASE = _regex(r"\b(?:base(?: imponible)?|subtotal|taxable amount|net amount)\b")
+_OVER = _regex(r"\b(?:sobre|on|of)\b")
 _EXEMPT = _regex(r"\b(?:exent[oa]|exempt)\b")
 _WITHHOLDING = _regex(r"\b(?:irpf|retenci[óo]n|withholding)\b")
 _TOTAL = _regex(r"^(?:importe\s+)?total\b(?!\s+(?:base|iva|vat|bruto|net))|^amount due\b")
@@ -216,7 +219,9 @@ def _tax_lines(rows: Rows) -> list[dict[str, Decimal]]:
 
 def _is_tax_row(text: str) -> bool:
     """Whether a row with a rate and two amounts is about VAT, and not a product."""
-    rest = _RATE.sub("", _MONEY.sub("", _VAT.sub("", _BASE.sub("", text))))
+    rest = text
+    for expected in (_RATE, _MONEY, _VAT, _BASE, _OVER):
+        rest = expected.sub("", rest)
     return not re.search(r"[^\W\d_]{4,}", rest)
 
 

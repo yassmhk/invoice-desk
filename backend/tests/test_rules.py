@@ -105,3 +105,20 @@ def test_credit_note_number_is_not_the_invoice_it_corrects() -> None:
     # Without a number of its own, an empty field is better than the wrong number.
     data = extract_from_rows([["Factura rectificativa"], ["Rectifica la factura A-55"]])
     assert data.invoice_number is None
+
+
+def test_vat_row_that_explains_its_base() -> None:
+    data = extract_from_rows(
+        [["Base imponible 21 %", "60,00 €"], ["IVA 21 % sobre 60,00 €", "12,60 €"]]
+    )
+    assert data.tax_lines == [tax_line("21", "60.00", "12.60")]
+
+
+def test_title_in_english_is_not_the_supplier() -> None:
+    assert extract_from_rows([["Tax invoice"], ["Nowhere Ltd"]]).supplier_name == "Nowhere Ltd"
+
+
+def test_account_holder_is_the_customer() -> None:
+    data = extract_from_rows([["Luz Ficticia SA"], ["Titular: Ana Prueba", "NIF 12345678Z"]])
+    assert data.supplier_tax_id is None
+    assert data.customer_tax_id == "12345678Z"
