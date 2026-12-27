@@ -16,10 +16,13 @@ def _regex(pattern: str) -> re.Pattern[str]:
 
 
 _NUMBER_WORD = r"(?:number|n[úu]m(?:ero|\.)?|n\.?\s?[ºo°]\.?|no\.|#)"
+_INVOICE_WORD = r"(?:factura(?:\s+(?:rectificativa|simplificada))?|invoice)"
 _INVOICE_NUMBER = _regex(
-    rf"(?:{_NUMBER_WORD}\s*(?:de\s+)?(?:factura|invoice)|\b(?:factura|invoice)\s*{_NUMBER_WORD}?)"
+    rf"(?:{_NUMBER_WORD}\s*(?:de\s+)?{_INVOICE_WORD}|\b{_INVOICE_WORD}\s*{_NUMBER_WORD}?)"
     r"\s*:?\s*([A-Z0-9][A-Z0-9/_.\-]*)"
 )
+# A credit note also prints the number of the invoice that it corrects.
+_OTHER_INVOICE = _regex(r"\b(?:rectifica|corrige|anula|corrects|original invoice)\b")
 _INVOICE_NUMBER_HEADER = _regex(
     rf"^(?:{_NUMBER_WORD}\s*(?:de\s+)?)?(?:factura|invoice)(?:\s*{_NUMBER_WORD})?$|^{_NUMBER_WORD}$"
 )
@@ -119,6 +122,8 @@ def _invoice_number(rows: Rows) -> str | None:
     # rows, for layouts that print the label and its value in different columns.
     cells = [cell for row in rows for cell in row]
     for text in cells + [" ".join(row) for row in rows]:
+        if _OTHER_INVOICE.search(text):
+            continue
         for match in _INVOICE_NUMBER.finditer(text):
             value = match[1].rstrip(".-/")
             if re.search(r"\d", value) and parse_date(value) is None:

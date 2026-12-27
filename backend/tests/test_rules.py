@@ -94,3 +94,14 @@ def test_absurd_values_are_dropped_and_the_rest_is_kept() -> None:
     assert data.total is None
     assert data.invoice_number == "7"
     assert data.supplier_tax_id == "B12345674"
+
+
+def test_credit_note_number_is_not_the_invoice_it_corrects() -> None:
+    data = extract_from_rows(
+        [["FACTURA RECTIFICATIVA Nº R-12"], ["Rectifica la factura A-55 de 02/01/2026"]]
+    )
+    assert data.invoice_number == "R-12"
+
+    # Without a number of its own, an empty field is better than the wrong number.
+    data = extract_from_rows([["Factura rectificativa"], ["Rectifica la factura A-55"]])
+    assert data.invoice_number is None
