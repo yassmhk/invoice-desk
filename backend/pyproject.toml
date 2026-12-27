@@ -4,11 +4,20 @@ version = "0.1.0"
 description = "Turn PDF invoices into checked, exportable data"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.169.0",
+    "httpx2>=2.18.2",
+    "openpyxl>=3.1.5",
     "pdfplumber>=0.11.11",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.11",
     "pydantic>=2.12",
+    "pydantic-settings>=2.16.4",
     "pypdfium2>=5.16.1",
     "pytesseract>=0.3.13",
+    "python-multipart>=0.0.37",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.58.0",
 ]
 
 [dependency-groups]
@@ -17,6 +26,7 @@ dev = [
     "pytest>=9.2",
     "reportlab>=5.2.0",
     "ruff>=0.17",
+    "types-openpyxl>=3.1.5.20261227",
 ]
 
 [build-system]
@@ -38,6 +48,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "DTZ", "S"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [tool.pytest.ini_options]

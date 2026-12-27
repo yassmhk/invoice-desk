@@ -84,3 +84,13 @@ def test_unrelated_text_gives_an_empty_invoice() -> None:
     assert data.total is None
     assert data.invoice_number is None
     assert data.tax_lines == []
+
+
+def test_absurd_values_are_dropped_and_the_rest_is_kept() -> None:
+    data = extract_from_rows(
+        [["Factura 7"], ["X" * 300], ["NIF: B12345674"], ["Total", "99999999999999,00"]]
+    )
+    assert data.supplier_name is None
+    assert data.total is None
+    assert data.invoice_number == "7"
+    assert data.supplier_tax_id == "B12345674"
