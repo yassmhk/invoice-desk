@@ -1,0 +1,18 @@
+{
+  "supplier_name": "Papelería La Grapa Azul SL",
+  "supplier_tax_id": "B12345674",
+  "customer_tax_id": "B00000000",
+  "invoice_number": "2026/0148",
+  "issue_date": "2026-03-05",
+  "due_date": "2026-04-04",
+  "currency": "EUR",
+  "tax_lines": [
+    {
+      "rate": "21",
+      "base": "232.50",
+      "amount": "48.83"
+    }
+  ],
+  "withholding": "0.00",
+  "total": "281.33"
+}

@@ -1,0 +1,18 @@
+{
+  "supplier_name": "Carpintería Los Tablones SL",
+  "supplier_tax_id": "B12345674",
+  "customer_tax_id": "A00000000",
+  "invoice_number": "87/2026",
+  "issue_date": "2026-02-12",
+  "due_date": null,
+  "currency": "EUR",
+  "tax_lines": [
+    {
+      "rate": "21",
+      "base": "340.00",
+      "amount": "71.40"
+    }
+  ],
+  "withholding": "0.00",
+  "total": "411.40"
+}

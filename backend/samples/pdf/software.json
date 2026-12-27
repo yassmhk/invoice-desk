@@ -1,0 +1,18 @@
+{
+  "supplier_name": "Nimbus Placeholder SL",
+  "supplier_tax_id": "B00000000",
+  "customer_tax_id": "B12345674",
+  "invoice_number": "NP-2026-0077",
+  "issue_date": "2026-03-01",
+  "due_date": "2026-03-31",
+  "currency": "EUR",
+  "tax_lines": [
+    {
+      "rate": "21",
+      "base": "1440.00",
+      "amount": "302.40"
+    }
+  ],
+  "withholding": "0.00",
+  "total": "1742.40"
+}

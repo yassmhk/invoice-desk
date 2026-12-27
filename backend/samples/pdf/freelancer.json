@@ -1,0 +1,18 @@
+{
+  "supplier_name": "Lucía Ejemplo Prueba",
+  "supplier_tax_id": "12345678Z",
+  "customer_tax_id": "A00000000",
+  "invoice_number": "F-26-031",
+  "issue_date": "2026-02-03",
+  "due_date": null,
+  "currency": "EUR",
+  "tax_lines": [
+    {
+      "rate": "21",
+      "base": "1200.00",
+      "amount": "252.00"
+    }
+  ],
+  "withholding": "180.00",
+  "total": "1272.00"
+}

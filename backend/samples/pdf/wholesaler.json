@@ -1,0 +1,23 @@
+{
+  "supplier_name": "Distribuciones Huerta Imaginaria SA",
+  "supplier_tax_id": "A00000000",
+  "customer_tax_id": "B12345674",
+  "invoice_number": "HI-004512",
+  "issue_date": "2026-01-17",
+  "due_date": "2026-02-16",
+  "currency": "EUR",
+  "tax_lines": [
+    {
+      "rate": "4",
+      "base": "284.40",
+      "amount": "11.38"
+    },
+    {
+      "rate": "21",
+      "base": "121.00",
+      "amount": "25.41"
+    }
+  ],
+  "withholding": "0.00",
+  "total": "442.19"
+}

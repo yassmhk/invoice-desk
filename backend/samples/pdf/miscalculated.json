@@ -1,0 +1,18 @@
+{
+  "supplier_name": "Imprenta Tinta Supuesta SL",
+  "supplier_tax_id": "B00000000",
+  "customer_tax_id": "B12345674",
+  "invoice_number": "T-551",
+  "issue_date": "2026-02-20",
+  "due_date": null,
+  "currency": "EUR",
+  "tax_lines": [
+    {
+      "rate": "21",
+      "base": "500.00",
+      "amount": "105.00"
+    }
+  ],
+  "withholding": "0.00",
+  "total": "650.00"
+}
