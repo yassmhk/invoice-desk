@@ -2,7 +2,6 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
 
 from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,7 +15,6 @@ class Settings(BaseSettings):
     """Required on purpose: the app must not start open to everyone by mistake."""
 
     max_upload_mb: int = 10
-    extractor: Literal["rules"] = "rules"
 
     webhook_url: HttpUrl | None = None
     webhook_secret: SecretStr | None = None
